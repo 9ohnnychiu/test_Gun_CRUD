@@ -10,7 +10,7 @@ A decentralized, real-time notes app built with [Next.js](https://nextjs.org/) a
 - **Read** – Notes are streamed in real-time from the Gun.js graph database
 - **Update** – Inline editing with save/cancel controls
 - **Delete** – Remove notes instantly (set node to `null` in Gun.js)
-- **Cross-browser sync** – Changes propagate instantly to every open tab or browser via Gun relay peers
+- **Cross-browser sync** – Room tabs in the same browser sync via BroadcastChannel. Separate browsers and devices require a reachable Gun relay
 - **Shareable rooms** – Each session gets a unique URL (`?room=<id>`) that can be shared so others join the same live room
 - **Visual sync feedback** – Cards flash with an indigo highlight when they receive a remote update
 - **Offline-first** – Gun.js persists data locally and re-syncs automatically when connectivity is restored
