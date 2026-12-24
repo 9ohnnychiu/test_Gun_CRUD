@@ -50,11 +50,12 @@ A decentralized, real-time notes app built with [Next.js](https://nextjs.org/) a
    npm install
    ```
 
-2. **Configure relay peers (required for cross-browser sync):**
+2. **Configure relay peers (optional for local dev — required in production for cross-browser sync):**
    ```bash
    # .env.local
    NEXT_PUBLIC_GUN_PEERS="https://your-relay.example/gun"
    ```
+   Local and self-hosted builds use no relay when this variable is unset or empty. Set it before starting the dev server or building the app to enable cross-browser sync.
 
 3. **Run the development server:**
    ```bash
@@ -62,6 +63,21 @@ A decentralized, real-time notes app built with [Next.js](https://nextjs.org/) a
    ```
 
 4. **Open** [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Deploying to GitHub Pages
+
+The included GitHub Actions workflow (`.github/workflows/nextjs.yml`) builds and deploys the app automatically on every push to `main`.
+
+For cross-browser sync to work on the deployed site you can optionally pin your own relay peers:
+
+1. Go to your repository **Settings → Secrets and variables → Actions**.
+2. Click **New repository secret**.
+3. Set **Name** to `NEXT_PUBLIC_GUN_PEERS` and **Value** to a comma-separated list of HTTPS Gun relay endpoints, e.g. `https://your-relay.example/gun`.
+4. Push a new commit to `main` — the workflow will pick up the secret and bake the relay URL into the static build.
+
+Without a custom secret, only the original Pages demo (`9ohnnychiu/test_Gun_CRUD`) uses the public relay `https://peer.wallie.io/gun`. Forks default to local storage. Public relays can read room IDs and notes. Avoid sensitive data.
+
+To disable all relays on Pages, set the existing repository secret `NEXT_PUBLIC_GUN_PEERS` to `off` and redeploy. Deleting the secret restores the demo default. Relay URLs are visible in the browser bundle, so never include credentials.
 
 ## Available Scripts
 
@@ -75,7 +91,7 @@ A decentralized, real-time notes app built with [Next.js](https://nextjs.org/) a
 
 ## How Cross-Browser Sync Works
 
-Gun.js is initialized with relay peers from `NEXT_PUBLIC_GUN_PEERS`. Any browser that loads the same room URL automatically connects to those peers and receives all changes in real time:
+Gun.js is initialized with relay peers from `NEXT_PUBLIC_GUN_PEERS`. With a reachable relay, any browser that loads the same room URL automatically connects to those peers and receives all changes in real time:
 
 ```ts
 const gun = Gun({

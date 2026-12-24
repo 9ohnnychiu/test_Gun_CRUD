@@ -189,7 +189,11 @@ export default function GunDemo() {
               <div>
                 <h1 className="text-3xl font-semibold text-zinc-900 tracking-tight">Gun.js CRUD Demo</h1>
                 <p className="mt-2 text-zinc-500">
-                  Real-time, cross-browser notes powered by Gun.js. Open this page in multiple browsers or tabs to see instant sync.
+                  {!hasRelayPeers
+                    ? 'Local only. Notes stay in this browser.'
+                    : GUN_PEERS.includes('https://peer.wallie.io/gun')
+                      ? 'Notes sync through a public relay. Avoid entering sensitive information.'
+                      : 'Notes sync through configured relays. Open the same room in another browser to sync.'}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 mt-1">
@@ -203,7 +207,7 @@ export default function GunDemo() {
             {/* Room share banner */}
             <div className="mt-4 flex items-center gap-3 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-indigo-700 mb-0.5">Share this link to sync across browsers</p>
+                <p className="text-xs font-medium text-indigo-700 mb-0.5">{hasRelayPeers ? 'Share this link to sync across browsers' : 'Room link for this browser'}</p>
                 <p className="text-xs text-indigo-500 font-mono truncate">{shareUrl}</p>
               </div>
               <button
