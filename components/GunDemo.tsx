@@ -32,6 +32,29 @@ const getPeerKey = (peer: GunPeerEvent): string => {
   return JSON.stringify(peer ?? {});
 };
 
+// Forward local writes with Gun's original IDs and field timestamps so
+// duplicate deliveries through a relay preserve Gun's merge semantics.
+function connectTabs(gun: any, roomKey: string) {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(roomKey);
+  const received = new WeakSet<object>();
+  const outgoing = gun._.on('out', function (this: any, msg: any) {
+    this.to.next(msg);
+    if (msg.put && !msg['@'] && !msg._?.via && !received.has(msg)) {
+      channel.postMessage({ '#': msg['#'], put: msg.put });
+    }
+  });
+  channel.onmessage = ({ data }) => {
+    if (!data?.put || typeof data['#'] !== 'string') return;
+    received.add(data);
+    gun._.on('in', data);
+  };
+  return () => {
+    outgoing.off();
+    channel.close();
+  };
+}
+
 export default function GunDemo() {
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [newNoteText, setNewNoteText] = useState('');
@@ -62,7 +85,7 @@ export default function GunDemo() {
   // Initialize Gun once on mount (roomId is stable for the component lifetime)
   useEffect(() => {
     // Connect to relay peers so changes propagate across browsers instantly
-    const gun = Gun({ peers: GUN_PEERS });
+    const gun = gunRef.current ?? Gun({ peers: GUN_PEERS });
     gunRef.current = gun;
     let isMounted = true;
     const scheduleConnectionUpdate = (nextConnected: boolean) => {
@@ -82,15 +105,19 @@ export default function GunDemo() {
       activePeers.delete(key);
       scheduleConnectionUpdate(activePeers.size > 0);
     };
-    const hiListener = gun.on('hi', onPeerHi) as GunEventListener | undefined;
-    const byeListener = gun.on('bye', onPeerBye) as GunEventListener | undefined;
+    const hiListener = gun._.on('hi', onPeerHi) as GunEventListener | undefined;
+    const byeListener = gun._.on('bye', onPeerBye) as GunEventListener | undefined;
 
     // Scope data to the current room for isolation
-    const notesNode = gun.get(`demo-notes-app-v2-${roomId}`);
+    const roomKey = `demo-notes-app-v2-${roomId}`;
+    const notesNode = gun.get(roomKey);
     notesNodeRef.current = notesNode;
 
+    const disconnectTabs = connectTabs(gun, roomKey);
+
     // Read: Listen for real-time changes from all peers
-    notesNode.map().on((note: any, id: string) => {
+    const subscription = notesNode.map().on((note: any, id: string) => {
+      if (!isMounted) return;
       if (note) {
         // Flash the card briefly to signal a remote update
         setRecentlyUpdated((prev) => new Set([...prev, id]));
@@ -116,6 +143,8 @@ export default function GunDemo() {
 
     const highlightTimeouts = highlightTimeoutsRef.current;
     return () => {
+      disconnectTabs?.();
+      subscription.off();
       hiListener?.off?.();
       byeListener?.off?.();
       isMounted = false;
@@ -190,7 +219,7 @@ export default function GunDemo() {
                 <h1 className="text-3xl font-semibold text-zinc-900 tracking-tight">Gun.js CRUD Demo</h1>
                 <p className="mt-2 text-zinc-500">
                   {!hasRelayPeers
-                    ? 'Local only. Notes stay in this browser.'
+                    ? 'Local only. Open this room in another tab to sync notes.'
                     : GUN_PEERS.includes('https://peer.wallie.io/gun')
                       ? 'Notes sync through a public relay. Avoid entering sensitive information.'
                       : 'Notes sync through configured relays. Open the same room in another browser to sync.'}
