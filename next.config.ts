@@ -1,6 +1,13 @@
 import type {NextConfig} from 'next';
 
+// Actions passes an empty secret when no custom Pages relay is configured.
+const isPagesDemo = process.env.GITHUB_ACTIONS === 'true' &&
+  process.env.GITHUB_WORKFLOW_REF?.startsWith('9ohnnychiu/test_Gun_CRUD/.github/workflows/nextjs.yml@');
+const peers = process.env.NEXT_PUBLIC_GUN_PEERS;
+const relayPeers = peers === 'off' ? '' : isPagesDemo && !peers ? 'https://peer.wallie.io/gun' : peers;
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_GUN_PEERS: relayPeers ?? '' },
   reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true,
